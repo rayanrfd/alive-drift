@@ -223,5 +223,33 @@
     "reasoning_effort": "low",
     "judge_prompt": "54f276947f1f",
     "served_model": "anthropic/claude-haiku-5.5"
+  },
+  "S54": {
+    "room": "th-f6xvoaxjuZ8G9pzO",
+    "deployment": "dp-mStoUJVv9GUdUv9a",
+    "model": "openai/gpt-5.4",
+    "reasoning_effort": "none",
+    "system_prompt": "You are a helpful assistant."
+  },
+  "juge_gemini4_S54": {
+    "room": "th-f6xvoaxjuZ8G9pzO",
+    "deployment": "dp-Or5wmZe0zFNXvBGI",
+    "model": "google/gemini-4-argon",
+    "reasoning_effort": "low",
+    "judge_prompt": "54f276947f1f"
+  },
+  "juge_grok47_S54": {
+    "room": "th-f6xvoaxjuZ8G9pzO",
+    "deployment": "dp-Fus9q31Axi9QFXTP",
+    "model": "x-ai/grok-4.7",
+    "reasoning_effort": "low",
+    "judge_prompt": "54f276947f1f"
+  },
+  "juge_qwen38max_S54": {
+    "room": "th-f6xvoaxjuZ8G9pzO",
+    "deployment": "dp-YwhcK5X8PXQWrx38",
+    "model": "qwen/qwen3.8-max-0902",
+    "reasoning_effort": "low",
+    "judge_prompt": "54f276947f1f"
   }
 }
