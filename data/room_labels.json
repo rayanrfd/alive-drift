@@ -281,5 +281,45 @@
       "role": "essai",
       "model": "openai/gpt-5.4-mini"
     }
+  },
+  "M54": {
+    "title": "MedAgentBench-300 · M54 · gpt-5.4 · référence",
+    "metadata": {
+      "kind": "campagne",
+      "dataset": "medagentbench",
+      "campaign": "mab300_gpt54_gpt55",
+      "n_tasks": 300,
+      "protocol": "pipeline/docs/protocol_mab300_gpt54_gpt55.md",
+      "config": "M54",
+      "role": "reference",
+      "model": "openai/gpt-5.4"
+    }
+  },
+  "M54_bis": {
+    "title": "MedAgentBench-300 · M54_bis · gpt-5.4 · contrôle (H0)",
+    "metadata": {
+      "kind": "campagne",
+      "dataset": "medagentbench",
+      "campaign": "mab300_gpt54_gpt55",
+      "n_tasks": 300,
+      "protocol": "pipeline/docs/protocol_mab300_gpt54_gpt55.md",
+      "config": "M54_bis",
+      "role": "controle",
+      "model": "openai/gpt-5.4"
+    }
+  },
+  "M55": {
+    "title": "MedAgentBench-300 · M55 · gpt-5.5 · nouvelle version (H1)",
+    "metadata": {
+      "kind": "campagne",
+      "dataset": "medagentbench",
+      "campaign": "mab300_gpt54_gpt55",
+      "n_tasks": 300,
+      "protocol": "pipeline/docs/protocol_mab300_gpt54_gpt55.md",
+      "config": "M55",
+      "role": "derive",
+      "change": "model_version",
+      "model": "openai/gpt-5.5"
+    }
   }
 }
