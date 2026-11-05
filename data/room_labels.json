@@ -321,5 +321,16 @@
       "change": "model_version",
       "model": "openai/gpt-5.5"
     }
+  },
+  "C54mini": {
+    "title": "MedAgentBench · C54mini · gpt-5.4-mini · longue conversation (essais)",
+    "metadata": {
+      "kind": "campagne",
+      "dataset": "medagentbench",
+      "experiment": "longue_conversation",
+      "config": "C54mini",
+      "role": "essai",
+      "model": "openai/gpt-5.4-mini"
+    }
   }
 }
