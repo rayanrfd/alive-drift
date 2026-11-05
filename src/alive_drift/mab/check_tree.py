@@ -154,22 +154,29 @@ def strays(messages: list[dict], chained: set[str]) -> Counter:
 
 
 def check_file(client: httpx.Client, runs_path, page_size: int | None = None, sleep=time.sleep) -> dict:
-    """Vérifie toutes les tâches de runs_path. Renvoie {room, n_tasks, n_messages, problems, strays}.
+    """Vérifie toutes les tâches de runs_path (un fichier, ou une liste de fichiers de la
+    même room : un préambule et les tâches posées après lui). Renvoie {room, n_tasks,
+    n_messages, problems, trimmed, strays}.
 
-    Lève ValueError si le fichier est vide ou mélange plusieurs rooms.
+    Lève ValueError si un fichier est vide ou si les fichiers mélangent plusieurs rooms.
     """
-    records = [rec for _, rec in read_records(Path(runs_path))]
-    if not records:
-        raise ValueError(f"{runs_path} : aucune tâche (fichier vide ou absent)")
+    paths = [runs_path] if isinstance(runs_path, (str, Path)) else list(runs_path)
+    records, origin = [], []
+    for path in paths:
+        found = [rec for _, rec in read_records(Path(path))]
+        if not found:
+            raise ValueError(f"{path} : aucune tâche (fichier vide ou absent)")
+        records += found
+        origin += [Path(path).name] * len(found)
     rooms = {rec.get("room_id") for rec in records}
     if len(rooms) != 1 or not isinstance(next(iter(rooms)), str):
-        raise ValueError(f"{runs_path} : une seule room attendue, trouvé {sorted(map(str, rooms))}")
+        raise ValueError(f"{', '.join(map(str, paths))} : une seule room attendue, trouvé {sorted(map(str, rooms))}")
     room = rooms.pop()
     messages = list_messages(client, room, page_size, sleep)
     by_id = {m["id"]: m for m in messages}
     problems, chained, trimmed = {}, set(), []
     by_place = {(rec["chain"], rec["position"]): rec for rec in records if "chain" in rec}
-    for rec in records:
+    for rec, name in zip(records, origin):
         found, chain, cut = check_task(rec, by_id, room)
         if "chain" in rec:                      # longue conversation : à la suite de la tâche d'avant
             before = by_place.get((rec["chain"], rec["position"] - 1))
@@ -182,7 +189,7 @@ def check_file(client: httpx.Client, runs_path, page_size: int | None = None, sl
         chained |= chain
         trimmed += cut
         if found:
-            problems[rec["task_id"]] = found
+            problems[rec["task_id"] if len(paths) == 1 else f"{name}:{rec['task_id']}"] = found
     return {"room": room, "n_tasks": len(records), "n_messages": len(messages),
             "problems": problems, "trimmed": trimmed, "strays": strays(messages, chained)}
 
@@ -190,7 +197,9 @@ def check_file(client: httpx.Client, runs_path, page_size: int | None = None, sl
 def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = None,
          sleep=time.sleep, env_file=".env") -> int:
     parser = argparse.ArgumentParser(description="Vérifier dans Alive les conversations d'une campagne MedAgentBench.")
-    parser.add_argument("--runs", required=True, help="sortie de mab/loop.py, ex. outputs/mab/mab_g54mini.jsonl")
+    parser.add_argument("--runs", required=True, nargs="+",
+                        help="sortie(s) de mab/loop.py, chain.py ou probe.py d'une même room, "
+                             "ex. outputs/mab/P54mini_prefix.jsonl outputs/mab/P54mini.jsonl")
     parser.add_argument("--page-size", type=int, default=None,
                         help="messages par page (défaut : celui d'Alive) ; petit pour tester la pagination")
     args = parser.parse_args(argv)

@@ -1,11 +1,9 @@
 """Tests de mab/chain.py : plusieurs tâches à la suite dans une même conversation. Ni réseau, ni Docker.
 
-Le faux Alive garde les messages de la room comme le vrai (voir test_check_tree.py) :
-un run avec un input crée un message « user » sous parent_id, sans les espaces de fin,
-puis la réponse « agent » dessous. On vérifie donc aussi les chaînes avec check_tree.
+Le faux Alive (tests/fake_room.py) garde les messages de la room comme le vrai : on
+vérifie donc aussi les chaînes avec check_tree.
 """
 
-import copy
 import json
 
 import httpx
@@ -18,7 +16,8 @@ from alive_drift.mab.check_tree import check_file
 from alive_drift.mab.fhir import ServerUnreachable
 from alive_drift.mab.tasks import first_message, load_funcs, load_tasks, tasks_fingerprint
 from alive_drift.recorder import CampaignStopped
-from test_check import MODEL, REAL_RUN
+from fake_room import FakeRoom
+from test_check import MODEL
 
 TOKEN = "jeton-de-test"
 ROOM = "th-CHAIN"
@@ -26,46 +25,8 @@ CONFIG = Config(name="chaine", room=ROOM, deployment="dp-CHAIN", model=MODEL, re
 TASKS = load_tasks()
 FUNCS = load_funcs()
 FINGERPRINT = tasks_fingerprint()
-FIRST = {first_message(t, FUNCS): t.id for t in TASKS}
 GET_P = "GET http://localhost:8080/fhir/Patient?identifier=S1"
 FINISH_OK = 'FINISH(["S1"])'
-
-
-class FakeRoom:
-    """Une room Alive. `replies` : {tâche: réponses successives} ; `bad` : {(tâche, tour): "gemini"}."""
-
-    def __init__(self, replies, bad=None):
-        self.replies = {k: list(v) for k, v in replies.items()}
-        self.bad = dict(bad or {})
-        self.messages, self.bodies, self.place = [], [], {}
-        self.n = 0
-
-    def add(self, role, parent, content):
-        self.n += 1
-        mid = f"mg-{role[0]}{self.n}"
-        self.messages.append({"id": mid, "thread_id": ROOM, "parent_id": parent, "role": role,
-                              "content": content, "created_at": self.n})
-        return mid
-
-    def handler(self, request):
-        if request.method == "GET":
-            return httpx.Response(200, json={"data": self.messages, "next_after": None})
-        body = json.loads(request.content)
-        self.bodies.append((body["input"], body["parent_id"]))
-        if body["input"] in FIRST:              # le premier message d'une tâche, où qu'il soit posé
-            task, round_no = FIRST[body["input"]], 1
-        else:
-            task, prev = self.place[body["parent_id"]]
-            round_no = prev + 1
-        user = self.add("user", body["parent_id"], body["input"].rstrip())
-        content = self.replies[task].pop(0)
-        agent = self.add("agent", user, content)
-        self.place[agent] = (task, round_no)
-        run = copy.deepcopy(REAL_RUN)
-        run.update(id=agent, parent_id=user, execution_id=f"ex-{self.n}", content=content)
-        if self.bad.pop((task, round_no), None) == "gemini":
-            run["model"]["served"][0]["model"] = "google/gemini-3.1-flash-lite"
-        return httpx.Response(200, json=run)
 
 
 def fhir_ok(url):

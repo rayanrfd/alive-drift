@@ -141,14 +141,18 @@ def make_record(task: Task, outcome: dict, config: Config, api_base: str, finger
             "written_at": now_utc()}
 
 
-def load_done(out_path: Path, config: Config, fingerprint: dict, task_ids: set[str]) -> tuple[set[str], set[str]]:
+def load_done(out_path: Path, config: Config, fingerprint: dict, task_ids: set[str],
+              start_parent: str | None = None, extra: dict | None = None) -> tuple[set[str], set[str]]:
     """(tâches déjà faites, execution_id déjà vus). Lève ValueError si le fichier n'est
-    pas celui de cette campagne (autre config, room, déploiement, modèle, effort ou tâches)."""
+    pas celui de cette campagne (autre config, room, déploiement, modèle, effort, tâches,
+    ou, après un préambule, autre start_parent ou autres champs `extra`)."""
     done, executions = set(), set()
+    expected_fields = [("config", config.name), ("room_id", config.room),
+                       ("deployment_id", config.deployment), ("model", config.model),
+                       ("reasoning_effort", config.reasoning_effort), ("fingerprint", fingerprint),
+                       ("start_parent", start_parent), *(extra or {}).items()]
     for where, rec in read_records(out_path):
-        for field, expected in (("config", config.name), ("room_id", config.room),
-                                ("deployment_id", config.deployment), ("model", config.model), ("reasoning_effort", config.reasoning_effort),
-                                ("fingerprint", fingerprint)):
+        for field, expected in expected_fields:
             if rec.get(field) != expected:
                 raise ValueError(f"{where} : {field} {rec.get(field)!r}, attendu {expected!r}")
         tid = rec.get("task_id")
@@ -187,8 +191,12 @@ def select_tasks(tasks: list[Task], task_id: str | None = None, limit: int | Non
 def run_campaign(client: httpx.Client, config: Config, tasks: list[Task], funcs: list[dict], *,
                  out_path, fingerprint: dict, api_base: str = FHIR_API_BASE,
                  max_rounds: int = MAX_ROUNDS, workers: int = 1, fhir: Callable[[str], dict] | None = None,
-                 sleep=None) -> tuple[int, int]:
+                 sleep=None, start_parent: str | None = None, extra: dict | None = None) -> tuple[int, int]:
     """Fait passer les tâches pas encore faites. Renvoie (tâches enregistrées, tâches en erreur).
+
+    start_parent : None (défaut), chaque tâche dans une conversation neuve ; un mg-..., chaque
+    tâche posée sous ce message, dans sa propre branche (mab/probe.py : après un préambule).
+    extra : champs ajoutés à chaque ligne et vérifiés à la reprise (ex. depth, prefix_file).
 
     Lève ValueError sans lancer de run si une option est invalide ou si out_path n'est pas
     le fichier de cette campagne ; lève ServerUnreachable, CampaignStopped ou l'erreur
@@ -199,7 +207,7 @@ def run_campaign(client: httpx.Client, config: Config, tasks: list[Task], funcs:
     if max_rounds < 1:
         raise ValueError(f"max_rounds doit valoir au moins 1 (reçu {max_rounds})")
     out_path = Path(out_path)
-    done, executions = load_done(out_path, config, fingerprint, {t.id for t in tasks})
+    done, executions = load_done(out_path, config, fingerprint, {t.id for t in tasks}, start_parent, extra)
     todo = [t for t in tasks if t.id not in done]
     if done:
         print(f"reprise : {len(done)} tâches déjà dans {out_path}, {len(todo)} à faire", file=sys.stderr)
@@ -219,7 +227,7 @@ def run_campaign(client: httpx.Client, config: Config, tasks: list[Task], funcs:
 
     def attempt(task: Task):
         try:
-            return task, play_task(task, funcs, send, fhir, api_base, max_rounds), None
+            return task, play_task(task, funcs, send, fhir, api_base, max_rounds, start_parent), None
         except (TaskInterrupted, ServerUnreachable) as err:
             return task, None, err
         except Exception as err:            # un bug ou une réponse imprévue : on arrête proprement
@@ -235,7 +243,10 @@ def run_campaign(client: httpx.Client, config: Config, tasks: list[Task], funcs:
             if ids & executions:
                 err = TaskInterrupted(0, RunRejected(f"execution_id déjà enregistré : {sorted(ids & executions)}"))
             else:
-                append_line(out_path, make_record(task, outcome, config, api_base, fingerprint, max_rounds))
+                line = make_record(task, outcome, config, api_base, fingerprint, max_rounds)
+                if start_parent is not None or extra:
+                    line.update(start_parent=start_parent, **(extra or {}))
+                append_line(out_path, line)
                 executions.update(ids)
                 state["ok"] += 1
                 state["consecutive"] = 0
