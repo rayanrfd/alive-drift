@@ -21,6 +21,10 @@ un « \n », une espace, ou les deux ; le message stocké a 1 ou 2 caractères d
 premier message sans ces espaces de fin. Ces messages sont comptés à part ; toute autre
 différence de contenu est un problème.
 
+En longue conversation (mab/chain.py), le premier message d'une tâche n'est pas à la
+racine mais sous la dernière réponse de la tâche précédente (start_parent) : c'est vérifié
+aussi.
+
 Les messages de la room qui ne sont dans aucune chaîne sont comptés à part, sans être
 une erreur : tâches interrompues puis reprises de zéro (journal d'erreurs), messages
 laissés par un réessai d'Alive. Ils ne changent pas ce qu'a vu l'agent.
@@ -122,7 +126,7 @@ def check_task(rec: dict, by_id: dict[str, dict], room: str) -> tuple[list[str],
             problems.append(f"{what} {mid} : contenu différent de l'historique enregistré "
                             f"({len(message.get('content') or '')} caractères contre {len(content)})")
 
-    previous_agent = None
+    previous_agent = rec.get("start_parent")     # None, sauf en longue conversation (mab/chain.py)
     for k, run in enumerate(runs, start=1):
         user, agent = run.get("parent_id"), run.get("message_id")
         expect(user, "user", previous_agent, history[2 * k - 2]["content"], f"tour {k}, message utilisateur")
@@ -164,8 +168,17 @@ def check_file(client: httpx.Client, runs_path, page_size: int | None = None, sl
     messages = list_messages(client, room, page_size, sleep)
     by_id = {m["id"]: m for m in messages}
     problems, chained, trimmed = {}, set(), []
+    by_place = {(rec["chain"], rec["position"]): rec for rec in records if "chain" in rec}
     for rec in records:
         found, chain, cut = check_task(rec, by_id, room)
+        if "chain" in rec:                      # longue conversation : à la suite de la tâche d'avant
+            before = by_place.get((rec["chain"], rec["position"] - 1))
+            expected = before["runs"][-1]["message_id"] if before else None
+            if rec["position"] > 1 and before is None:
+                found = found + [f"chaîne {rec['chain']} : la tâche en position {rec['position'] - 1} manque"]
+            elif rec.get("start_parent") != expected:
+                found = found + [f"start_parent {rec.get('start_parent')!r}, attendu {expected!r} "
+                                 f"(fin de la tâche précédente de la chaîne)"]
         chained |= chain
         trimmed += cut
         if found:

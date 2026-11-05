@@ -92,16 +92,19 @@ def run_summary(round_no: int, run: dict) -> dict:
 
 def play_task(task: Task, funcs: list[dict], send: Callable[[str, str | None], dict],
               fhir: Callable[[str], dict], api_base: str = FHIR_API_BASE,
-              max_rounds: int = MAX_ROUNDS) -> dict:
+              max_rounds: int = MAX_ROUNDS, start_parent: str | None = None) -> dict:
     """Une tâche, du premier message à la fin. Renvoie {status, result, history, runs}.
 
     send(texte, parent) : un run Alive vérifié (parent None au 1er tour, sinon le message
     de la dernière réponse de l'agent). fhir(url) : un GET, comme fhir.fhir_get.
+    start_parent : où poser le premier message. None (défaut) : conversation neuve.
+    Un mg-... : à la suite de ce message (mab/chain.py : la fin de la tâche précédente).
+    L'historique rendu ne contient que les messages de CETTE tâche.
     Lève TaskInterrupted si un run échoue, ServerUnreachable si le serveur FHIR tombe.
     """
     text = first_message(task, funcs, api_base)
     history = [{"role": "user", "content": text}]
-    runs, parent = [], None
+    runs, parent = [], start_parent
     for round_no in range(1, max_rounds + 1):
         try:
             run = send(text, parent)
