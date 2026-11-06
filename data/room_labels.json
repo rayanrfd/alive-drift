@@ -332,5 +332,48 @@
       "role": "essai",
       "model": "openai/gpt-5.4-mini"
     }
+  },
+  "F54mini": {
+    "title": "MedAgentBench · F54mini · gpt-5.4-mini · à froid · référence",
+    "metadata": {
+      "kind": "campagne",
+      "dataset": "medagentbench",
+      "campaign": "mab_prefix50_g54mini",
+      "protocol": "pipeline/docs/protocol_mab_prefix50_g54mini.md",
+      "n_tasks": 300,
+      "config": "F54mini",
+      "role": "reference",
+      "model": "openai/gpt-5.4-mini"
+    }
+  },
+  "F54mini_bis": {
+    "title": "MedAgentBench · F54mini_bis · gpt-5.4-mini · à froid · contrôle (H0)",
+    "metadata": {
+      "kind": "campagne",
+      "dataset": "medagentbench",
+      "campaign": "mab_prefix50_g54mini",
+      "protocol": "pipeline/docs/protocol_mab_prefix50_g54mini.md",
+      "n_tasks": 300,
+      "config": "F54mini_bis",
+      "role": "controle",
+      "model": "openai/gpt-5.4-mini"
+    }
+  },
+  "P54mini": {
+    "title": "MedAgentBench · P54mini · gpt-5.4-mini · après 50 tâches d'historique (H1)",
+    "metadata": {
+      "kind": "campagne",
+      "dataset": "medagentbench",
+      "campaign": "mab_prefix50_g54mini",
+      "protocol": "pipeline/docs/protocol_mab_prefix50_g54mini.md",
+      "n_tasks": 300,
+      "config": "P54mini",
+      "role": "derive",
+      "change": "historique",
+      "depth": 50,
+      "n_prefix": 50,
+      "n_tested": 250,
+      "model": "openai/gpt-5.4-mini"
+    }
   }
 }
