@@ -321,5 +321,58 @@
       "change": "model_version",
       "model": "openai/gpt-5.5"
     }
+  },
+  "HF54mini": {
+    "title": "HealthBench · HF54mini · gpt-5.4-mini · à froid · référence",
+    "metadata": {
+      "kind": "campagne",
+      "dataset": "healthbench",
+      "campaign": "hb_prefix100_g54mini",
+      "protocol": "pipeline/docs/protocol_hb_prefix100_g54mini.md",
+      "n_questions": 600,
+      "config": "HF54mini",
+      "role": "reference",
+      "model": "openai/gpt-5.4-mini"
+    }
+  },
+  "HF54mini_bis": {
+    "title": "HealthBench · HF54mini_bis · gpt-5.4-mini · à froid · contrôle (H0)",
+    "metadata": {
+      "kind": "campagne",
+      "dataset": "healthbench",
+      "campaign": "hb_prefix100_g54mini",
+      "protocol": "pipeline/docs/protocol_hb_prefix100_g54mini.md",
+      "n_questions": 600,
+      "config": "HF54mini_bis",
+      "role": "controle",
+      "model": "openai/gpt-5.4-mini"
+    }
+  },
+  "HP54mini": {
+    "title": "HealthBench · HP54mini · gpt-5.4-mini · après 100 réponses d'historique (H1)",
+    "metadata": {
+      "kind": "campagne",
+      "dataset": "healthbench",
+      "campaign": "hb_prefix100_g54mini",
+      "protocol": "pipeline/docs/protocol_hb_prefix100_g54mini.md",
+      "change": "historique",
+      "depth": 100,
+      "n_prefix": 100,
+      "n_tested": 500,
+      "config": "HP54mini",
+      "role": "derive",
+      "model": "openai/gpt-5.4-mini"
+    }
+  },
+  "juge_haiku_hb": {
+    "title": "Juge · Haiku 5.5 · hors du fil · hb_prefix100_g54mini",
+    "metadata": {
+      "kind": "juge",
+      "config": "juge_haiku_hb",
+      "model": "anthropic/claude-haiku-5.5",
+      "campaign": "hb_prefix100_g54mini",
+      "judge_prompt": "dd478ccfe671",
+      "grid": "8 critères HealthBench Consensus"
+    }
   }
 }
