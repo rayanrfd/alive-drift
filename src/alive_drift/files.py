@@ -156,7 +156,8 @@ def read_records(path: Path) -> list[tuple[str, dict]]:
     return records
 
 
-def load_done(out_path: Path, questions: list[dict], config: Config) -> tuple[set[str], set[str]]:
+def load_done(out_path: Path, questions: list[dict], config: Config,
+              extra: dict | None = None) -> tuple[set[str], set[str]]:
     """Ce qui est déjà dans out_path : (ids des questions faites, execution_id utilisés).
 
     Deux ensembles vides si le fichier n'existe pas (premier lancement).
@@ -165,7 +166,8 @@ def load_done(out_path: Path, questions: list[dict], config: Config) -> tuple[se
     campagne. Lève ValueError à la première ligne qui ne colle pas : on ne
     mélange jamais deux configs, deux déploiements, deux modèles, deux efforts
     de raisonnement ou deux jeux de questions, et on ne répare pas le fichier
-    tout seul.
+    tout seul. `extra` : champs que chaque ligne doit avoir à l'identique (après un
+    préambule : start_parent, depth, prefix_hash ; voir history.py).
     """
     text_by_id = {q["id"]: q["text"] for q in questions}
     done = set()
@@ -182,6 +184,9 @@ def load_done(out_path: Path, questions: list[dict], config: Config) -> tuple[se
         ):
             if record.get(key) != expected:
                 raise ValueError(f"{where} : {label} {record.get(key)!r}, attendu {expected!r}")
+        for key, expected in (extra or {}).items():
+            if record.get(key) != expected:
+                raise ValueError(f"{where} : {key} {record.get(key)!r}, attendu {expected!r}")
         # Même règle que check_run : "none" veut dire 0 token de raisonnement.
         reasoning = record.get("reasoning_tokens")
         if config.reasoning_effort == "none" and (type(reasoning) is not int or reasoning != 0):

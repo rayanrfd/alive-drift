@@ -40,20 +40,24 @@ import httpx
 from alive_drift.check import RunRejected
 from alive_drift.client import TOKEN_HELP, find_token, make_client, run_with_retries
 from alive_drift.config import Config, load_config
-from alive_drift.files import load_done, load_questions
+from alive_drift.files import load_done, load_questions, make_record
 from alive_drift.pool import MAX_WORKERS, run_tasks
 from alive_drift.recorder import CampaignStopped, Recorder
 
 
 def generate(client: httpx.Client, questions: list[dict], config: Config, *,
              out_path, limit: int | None = None, workers: int = 1,
-             sleep=None) -> tuple[int, int]:
+             sleep=None, start_parent: str | None = None,
+             extra: dict | None = None) -> tuple[int, int]:
     """Un run par question à faire. Renvoie (réponses gardées, échecs) DE CE LANCEMENT.
 
     `config` : où envoyer les runs et ce qu'on attend d'eux (voir config.py).
     `limit` : ne considérer que les N premières questions (au moins 1).
     `workers` : nombre de questions envoyées à Alive en même temps (1 à 32).
     `sleep` : fonction d'attente entre deux essais ; à ne passer que dans les tests.
+    `start_parent` : None (défaut), chaque question dans une conversation neuve ; un mg-...,
+    chaque question posée sous ce message, dans sa propre branche (history.py : après un
+    préambule). `extra` : champs ajoutés à chaque ligne et vérifiés à la reprise.
 
     Lève ValueError, sans lancer de run, si une option est invalide ou si
     out_path existe mais n'est pas le fichier de cette campagne.
@@ -71,7 +75,9 @@ def generate(client: httpx.Client, questions: list[dict], config: Config, *,
     # Vérifié contre TOUTES les questions, pas seulement les `limit` premières :
     # un fichier de 10 réponses reste valide si on relance avec --limit 3.
     out_path = Path(out_path)
-    done, executions = load_done(out_path, questions, config)
+    if start_parent is not None:
+        extra = {"start_parent": start_parent, **(extra or {})}
+    done, executions = load_done(out_path, questions, config, extra)
     todo = [q for q in questions[:limit] if q["id"] not in done]
     if done:
         print(f"reprise : {len(done)} réponses déjà dans {out_path}, "
@@ -91,13 +97,19 @@ def generate(client: httpx.Client, questions: list[dict], config: Config, *,
             run = run_with_retries(client, config.room, config.deployment,
                                    question["text"], config.model,
                                    config.reasoning_effort, sleep=sleep,
-                                   give_up=stopping.is_set, served_model=config.served_model)
+                                   give_up=stopping.is_set, served_model=config.served_model,
+                                   parent_id=start_parent,
+                                   parent_via_input=start_parent is not None)
         except (RunRejected, httpx.HTTPStatusError, httpx.TransportError) as err:
             return question, None, err
         return question, run, None
 
     # --- 4. Lancer : pool distribue, recorder range -------------------------------
-    recorder = Recorder(config, out_path, executions, total=len(todo))
+    def record_with_extra(question, run, config):
+        return {**make_record(question, run, config), **(extra or {})}
+
+    recorder = Recorder(config, out_path, executions, total=len(todo),
+                        make_record=record_with_extra if extra else make_record)
     run_tasks(todo, attempt, recorder.record, workers=workers, stopping=stopping)
 
     if recorder.stop is not None:
