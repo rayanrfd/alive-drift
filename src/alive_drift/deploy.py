@@ -75,12 +75,13 @@ def short(value) -> str:
 
 def check_deployment(deployment: dict, *, deployment_id: str, agent: str, model: str,
                      system_prompt: str, reasoning_effort: str,
-                     conversation: str = RECIPE["conversation"]) -> None:
+                     conversation: str = RECIPE["conversation"], recipe: dict = RECIPE) -> None:
     """Compare les réglages renvoyés par Alive à ceux demandés. Lève DeployError au premier écart.
 
     On vérifie aussi que c'est bien CE déploiement (id), lié à NOTRE agent,
     et qu'il est actif. Un réglage absent de la réponse compte comme un écart,
-    sauf `skills`, qu'Alive ne renvoie pas.
+    sauf `skills`, qu'Alive ne renvoie pas. `recipe` : la recette demandée (RECIPE par défaut ;
+    memory.py passe la sienne, avec les outils fichiers et le contexte de la room).
     """
     defaults = deployment.get("run_defaults")
     if not isinstance(defaults, dict):
@@ -92,10 +93,10 @@ def check_deployment(deployment: dict, *, deployment_id: str, agent: str, model:
         "model": (deployment.get("model"), model),
         "reasoning_effort": (deployment.get("reasoning_effort"), reasoning_effort),
         "system_prompt": (defaults.get("system_prompt"), system_prompt),
-        "model_fallback": (defaults.get("model_fallback"), RECIPE["model_fallback"]),
-        "platform_tools": (defaults.get("platform_tools"), RECIPE["platform_tools"]),
+        "model_fallback": (defaults.get("model_fallback"), recipe["model_fallback"]),
+        "platform_tools": (defaults.get("platform_tools"), recipe["platform_tools"]),
         "conversation": (defaults.get("conversation"), conversation),
-        "context": (defaults.get("context"), RECIPE["context"]),
+        "context": (defaults.get("context"), recipe["context"]),
     }
     for setting, (got, wanted) in expected.items():
         if got != wanted or type(got) is not type(wanted):
@@ -107,7 +108,9 @@ def deploy(client: httpx.Client, configs_path, *, name: str, model: str, system_
            agent: str = DEFAULT_AGENT, judge: bool = False,
            served_model: str | None = None, room: str | None = None,
            agent_name: str | None = None,
-           conversation: str = RECIPE["conversation"]) -> Config:
+           conversation: str = RECIPE["conversation"],
+           recipe: dict = RECIPE, tools: str | None = None,
+           room_title: str | None = None) -> Config:
     """Crée la room et le déploiement, vérifie les réglages, ajoute la config. Renvoie la config.
 
     judge=True : la config garde l'empreinte du prompt (champ judge_prompt)
@@ -119,6 +122,9 @@ def deploy(client: httpx.Client, configs_path, *, name: str, model: str, system_
     l'utilise à la place de `agent` : ses messages s'affichent sous ce nom.
     conversation : format de l'historique, "messages" (recette de mesure) ou
     "transcript" (juge « dans le fil », THREAD_CONVERSATION).
+    recipe, tools, room_title (morceau 38, memory.py) : une autre recette que RECIPE (outils,
+    contexte) ; `tools` la décrit dans la config (obligatoire si la recette donne des outils) ;
+    `room_title` remplace le titre « campagne-<nom> » de la room créée.
 
     Lève ValueError, sans rien créer, si le nom est vide ou déjà pris, ou si
     `conversation` n'est pas un format d'Alive.
@@ -133,6 +139,9 @@ def deploy(client: httpx.Client, configs_path, *, name: str, model: str, system_
         raise ValueError(f"{configs_path} : la config {name!r} existe déjà")
     if conversation not in CONVERSATIONS:
         raise ValueError(f"conversation {conversation!r} : Alive n'accepte que {CONVERSATIONS}")
+    if (recipe["platform_tools"] is not False) != (tools is not None):
+        raise ValueError("une recette avec outils demande `tools` (et seulement elle) : "
+                         f"platform_tools {recipe['platform_tools']!r}, tools {tools!r}")
 
     created = "rien n'a été créé"
 
@@ -157,13 +166,14 @@ def deploy(client: httpx.Client, configs_path, *, name: str, model: str, system_
 
     # 1. La room : une neuve, ou celle d'une campagne.
     if room is None:
-        room = call("POST", "/threads", {"workspace_id": workspace, "title": f"campagne-{name}"})["id"]
+        room = call("POST", "/threads", {"workspace_id": workspace,
+                                         "title": room_title or f"campagne-{name}"})["id"]
         created = (f"agent {agent} et " if agent_name else "") + f"room {room} créée, sans déploiement utilisable"
     else:
         created = (f"agent {agent} créé, " if agent_name else "") + f"room existante {room} inchangée"
 
     # 2. Le déploiement, avec la recette.
-    body = {"agent_id": agent, "model": model, "system_prompt": system_prompt, **RECIPE,
+    body = {"agent_id": agent, "model": model, "system_prompt": system_prompt, **recipe,
             "conversation": conversation}
     deployment_id = call("POST", f"/threads/{room}/deployments", body)["id"]
     created = f"room {room} et déploiement {deployment_id} créés, mais config non ajoutée"
@@ -176,14 +186,14 @@ def deploy(client: httpx.Client, configs_path, *, name: str, model: str, system_
     try:
         check_deployment(deployment, deployment_id=deployment_id, agent=agent, model=model,
                          system_prompt=system_prompt, reasoning_effort=reasoning_effort,
-                         conversation=conversation)
+                         conversation=conversation, recipe=recipe)
     except DeployError as err:
         raise DeployError(f"{err} ; {created}") from None
     config = Config(name=name, room=room, deployment=deployment_id, model=model,
                     reasoning_effort=reasoning_effort,
                     system_prompt=None if judge else system_prompt,
                     judge_prompt=prompt_fingerprint(system_prompt) if judge else None,
-                    served_model=served_model)
+                    served_model=served_model, tools=tools)
     add_config(configs_path, config)
     return config
 

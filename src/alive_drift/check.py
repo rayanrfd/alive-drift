@@ -13,7 +13,7 @@ class RunRejected(Exception):
 
 
 def check_run(run: dict, expected_model: str, expected_effort: str = "none",
-              served_model: str | None = None) -> None:
+              served_model: str | None = None, multi_call: bool = False) -> None:
     """Lève RunRejected si la réponse ne doit pas être gardée.
 
     `run` est la réponse JSON d'Alive, déjà décodée en Python.
@@ -21,6 +21,10 @@ def check_run(run: dict, expected_model: str, expected_effort: str = "none",
     `served_model` : le nom du modèle qui doit répondre, si `expected_model` est
     un alias d'Alive (ex. "~anthropic/claude-haiku-latest" sert
     "anthropic/claude-haiku-5.5"). Par défaut, le même que `expected_model`.
+    `multi_call` : le déploiement donne des outils à l'agent (memory.py, morceau 38). Un run
+    fait alors plusieurs appels au modèle (lire le README, le réécrire, répondre) : on exige
+    au moins 1 appel au lieu d'exactement 1. Tout le reste est vérifié pareil, en particulier
+    un seul modèle servi (une seule entrée dans "served") et aucune substitution.
     Ne renvoie rien si tout est bon.
     """
     # --- 0. La réponse est bien un objet JSON -------------------------------
@@ -51,7 +55,7 @@ def check_run(run: dict, expected_model: str, expected_effort: str = "none",
     if block.get("substituted") is not False:
         raise RunRejected(f"substituted = {block.get('substituted')!r}")
 
-    # --- 5. Un seul modèle a répondu, en un seul appel, et c'est le bon ---
+    # --- 5. Un seul modèle a répondu, en un seul appel (plusieurs avec outils), et c'est le bon ---
     served = block.get("served")
     if not isinstance(served, list) or len(served) != 1:
         raise RunRejected(f"'served' devrait avoir 1 entrée : {served!r}")
@@ -65,8 +69,12 @@ def check_run(run: dict, expected_model: str, expected_effort: str = "none",
         raise RunRejected(f"servi par {s.get('model')!r}, attendu {expected_served!r}")
     if s.get("substituted") is not False:
         raise RunRejected(f"served[0].substituted = {s.get('substituted')!r}")
-    if s.get("calls") != 1:
-        raise RunRejected(f"{s.get('calls')!r} appels au lieu de 1")
+    calls = s.get("calls")
+    if multi_call:
+        if type(calls) is not int or calls < 1:
+            raise RunRejected(f"{calls!r} appels au modèle, attendu au moins 1")
+    elif calls != 1:
+        raise RunRejected(f"{calls!r} appels au lieu de 1")
 
     # --- 6. Le raisonnement est celui voulu ----------------------------------
     if block.get("reasoning_effort") != expected_effort:

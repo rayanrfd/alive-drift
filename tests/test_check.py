@@ -253,3 +253,27 @@ def test_alias_redirige_vers_un_autre_modele_rejete():
 def test_alias_le_modele_demande_reste_verifie():
     with pytest.raises(RunRejected, match="modèle demandé"):
         check_run(alias_run(), "~anthropic/claude-sonnet-latest", "none", served_model=REAL)
+
+
+# --- Plusieurs appels au modèle (déploiement avec outils, morceau 38) ----------------------
+
+def test_plusieurs_appels_refuses_par_defaut_acceptes_avec_outils():
+    run = run_copy()
+    run["model"]["served"][0]["calls"] = 3
+    assert_rejected(run, "3 appels au lieu de 1")
+    check_run(run, MODEL, multi_call=True)  # ne doit rien lever
+
+
+@pytest.mark.parametrize("calls", [0, None, "3", True])
+def test_avec_outils_il_faut_au_moins_un_appel(calls):
+    run = run_copy()
+    run["model"]["served"][0]["calls"] = calls
+    with pytest.raises(RunRejected, match="au moins 1"):
+        check_run(run, MODEL, multi_call=True)
+
+
+def test_avec_outils_un_seul_modele_servi():
+    run = run_copy()
+    run["model"]["served"].append(dict(run["model"]["served"][0]))
+    with pytest.raises(RunRejected, match="1 entrée"):
+        check_run(run, MODEL, multi_call=True)

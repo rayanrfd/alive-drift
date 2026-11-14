@@ -228,3 +228,15 @@ def test_add_config_sans_prompt_n_ecrit_pas_le_champ(tmp_path):
     path = tmp_path / "configs.json"
     add_config(path, Config(name="D", room="th-9", deployment="dp-D", model="m", reasoning_effort="none"))
     assert "system_prompt" not in read_configs(path)["D"]
+
+
+def test_champ_tools_lu_et_ecrit(tmp_path):
+    # morceau 38 : une config avec outils (memory.py) le dit dans "tools"
+    path = write_configs(tmp_path, {"M": {**GOOD["A"], "tools": "workspace:read_write"}})
+    assert load_config(path, "M").tools == "workspace:read_write"
+    assert load_config(write_configs(tmp_path, GOOD), "A").tools is None
+    add_config(path, Config(name="N", room="th-2", deployment="dp-N", model="m", reasoning_effort="none",
+                            tools="workspace:read_write"))
+    assert read_configs(path)["N"]["tools"] == "workspace:read_write"
+    with pytest.raises(ValueError, match="texte"):
+        load_config(write_configs(tmp_path, {"M": {**GOOD["A"], "tools": ["workspace"]}}), "M")

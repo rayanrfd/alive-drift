@@ -20,6 +20,10 @@ Si "model" est un alias d'Alive (ex. "~anthropic/claude-haiku-latest"),
 "served_model" donne le vrai nom du modèle qui doit répondre
 ("anthropic/claude-haiku-5.5"). Chaque run servi par un autre modèle est rejeté.
 
+"tools" (morceau 38, memory.py) : les outils Alive que le déploiement donne à l'agent,
+par exemple "workspace:read_write". Avec des outils, un run fait plusieurs appels au modèle :
+check_run l'accepte pour cette config (multi_call). Sans ce champ : aucun outil, un seul appel.
+
 On choisit une config par son NOM. On ne tape donc jamais le déploiement à la
 main : impossible de lancer "A" avec le déploiement de B.
 """
@@ -30,7 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 FIELDS = ("room", "deployment", "model", "reasoning_effort")  # obligatoires
-OPTIONAL_FIELDS = ("system_prompt", "judge_prompt", "served_model")
+OPTIONAL_FIELDS = ("system_prompt", "judge_prompt", "served_model", "tools")
 
 
 @dataclass(frozen=True)
@@ -43,6 +47,7 @@ class Config:
     system_prompt: str | None = None
     judge_prompt: str | None = None  # juges seulement : empreinte du prompt système
     served_model: str | None = None  # si model est un alias : le modèle qui répond vraiment
+    tools: str | None = None  # outils du déploiement (memory.py) : plusieurs appels par run
 
     def served(self) -> str:
         """Le nom du modèle qui doit répondre : served_model s'il y en a un, sinon model."""
@@ -99,6 +104,7 @@ def load_config(path, name: str) -> Config:
             raise ValueError(f"{path} : config {name!r}, {field!r} doit être un texte")
     return Config(name=name, system_prompt=entry.get("system_prompt"),
                   judge_prompt=entry.get("judge_prompt"), served_model=entry.get("served_model"),
+                  tools=entry.get("tools"),
                   **{field: entry[field] for field in FIELDS})
 
 

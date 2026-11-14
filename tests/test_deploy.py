@@ -371,3 +371,18 @@ def test_main_sans_alias_pas_de_modele_servi(tmp_path, monkeypatch):
     transport, _ = fake_alive()
     assert main(cli(path), transport) == 0
     assert "served_model" not in read_configs(path)["B"]
+
+
+# --- Recette avec outils (morceau 38, memory.py) ---------------------------------------------
+
+def test_recette_avec_outils_demande_tools(tmp_path):
+    from alive_drift.memory import MEMORY_RECIPE
+    path = configs_file(tmp_path)
+    result, requests = run_deploy(path, recipe=MEMORY_RECIPE)
+    assert isinstance(result, ValueError) and requests == []          # rien créé
+    result, requests = run_deploy(path, tools="workspace:read_write")  # outils annoncés sans recette
+    assert isinstance(result, ValueError) and requests == []
+    config, requests = run_deploy(path, recipe=MEMORY_RECIPE, tools="workspace:read_write", room_title="memoire")
+    assert config.tools == "workspace:read_write"
+    assert requests[0] == ("POST", "/threads", {"workspace_id": DEFAULT_WORKSPACE, "title": "memoire"})
+    assert requests[1][2]["platform_tools"] == MEMORY_RECIPE["platform_tools"]
