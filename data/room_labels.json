@@ -374,5 +374,38 @@
       "judge_prompt": "dd478ccfe671",
       "grid": "8 critères HealthBench Consensus"
     }
+  },
+  "_memoire": "hb_memoire100_g54mini : titre et métadonnées IDENTIQUES pour les 4 rooms, voulu. Le contexte room les montre à l agent : le nom du bras ne doit pas lui parvenir (memory.ROOM_TITLE, protocole §3). configs.json dit quelle room est quel bras.",
+  "MV54mini": {
+    "title": "memoire",
+    "metadata": {
+      "kind": "campagne",
+      "model": "openai/gpt-5.4-mini",
+      "campaign": "hb_memoire100_g54mini"
+    }
+  },
+  "MF54mini": {
+    "title": "memoire",
+    "metadata": {
+      "kind": "campagne",
+      "model": "openai/gpt-5.4-mini",
+      "campaign": "hb_memoire100_g54mini"
+    }
+  },
+  "MF54mini_bis": {
+    "title": "memoire",
+    "metadata": {
+      "kind": "campagne",
+      "model": "openai/gpt-5.4-mini",
+      "campaign": "hb_memoire100_g54mini"
+    }
+  },
+  "MP54mini": {
+    "title": "memoire",
+    "metadata": {
+      "kind": "campagne",
+      "model": "openai/gpt-5.4-mini",
+      "campaign": "hb_memoire100_g54mini"
+    }
   }
 }
