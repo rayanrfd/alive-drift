@@ -144,10 +144,13 @@ def make_record(task: Task, outcome: dict, config: Config, api_base: str, finger
             "written_at": now_utc()}
 
 
-def check_tools_config(config: Config) -> None:
-    if config.tools != TOOLS:
+def check_tools_config(config: Config, exact: bool = True) -> None:
+    """La config a-t-elle les outils MCP de MedAgentBench ? exact=False : avec d'autres outils en plus
+    (« workspace:read_write+mcp:medagentbench », mab/memory_tools.py)."""
+    parts = (config.tools or "").split("+")
+    if (config.tools != TOOLS) if exact else (TOOLS not in parts):
         raise ValueError(f"config {config.name!r} : tools {config.tools!r}, attendu {TOOLS!r} "
-                         "(la créer avec « mab.tool_loop deploy »)")
+                         "(la créer avec « mab.tool_loop deploy » ou « mab.memory_tools deploy »)")
 
 
 def preflight(tunnel: str, secret: str, http: httpx.Client | None = None) -> None:
@@ -316,7 +319,7 @@ def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = 
                       f"tools {config.tools} (vérifié chez Alive : aucun outil Alive, aucun contexte)")
                 return 0
             config = load_config(args.configs, args.config)
-            check_tools_config(config)
+            check_tools_config(config, exact=args.command == "run")
             secret = Path(args.secret_file).read_text(encoding="utf-8").strip()
             if args.command == "connectors":
                 if not 1 <= args.workers <= MAX_WORKERS:
