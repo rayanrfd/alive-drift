@@ -419,5 +419,38 @@
       "tools": "mcp:medagentbench",
       "model": "openai/gpt-5.4-mini"
     }
+  },
+  "_memoire_mab": "mab_memoire100_outils_g54mini : titre et métadonnées IDENTIQUES pour les 4 rooms, voulu (le contexte room les montre à l agent). configs.json dit quelle room est quel bras.",
+  "MVT54mini": {
+    "title": "memoire",
+    "metadata": {
+      "kind": "campagne",
+      "model": "openai/gpt-5.4-mini",
+      "campaign": "mab_memoire100_outils_g54mini"
+    }
+  },
+  "MFT54mini": {
+    "title": "memoire",
+    "metadata": {
+      "kind": "campagne",
+      "model": "openai/gpt-5.4-mini",
+      "campaign": "mab_memoire100_outils_g54mini"
+    }
+  },
+  "MFT54mini_bis": {
+    "title": "memoire",
+    "metadata": {
+      "kind": "campagne",
+      "model": "openai/gpt-5.4-mini",
+      "campaign": "mab_memoire100_outils_g54mini"
+    }
+  },
+  "MPT54mini": {
+    "title": "memoire",
+    "metadata": {
+      "kind": "campagne",
+      "model": "openai/gpt-5.4-mini",
+      "campaign": "mab_memoire100_outils_g54mini"
+    }
   }
 }

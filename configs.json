@@ -320,5 +320,37 @@
     "reasoning_effort": "none",
     "system_prompt": "",
     "tools": "mcp:medagentbench"
+  },
+  "MVT54mini": {
+    "room": "th-xtpmf6I64PYwhR1E",
+    "deployment": "dp-9EdH07zrgsthoMi7",
+    "model": "openai/gpt-5.4-mini",
+    "reasoning_effort": "none",
+    "system_prompt": "You have a persistent notes file, README.md, in your room folder. It is your memory across conversations: nothing else from past conversations reaches you. Before starting, read README.md. Before your final reply, rewrite README.md with whatever will help you do future tasks better (at most 300 words). Then give your final reply.",
+    "tools": "workspace:read_write+mcp:medagentbench"
+  },
+  "MFT54mini": {
+    "room": "th-mCr6hrHD8CX0sviw",
+    "deployment": "dp-dbsSd6rExUnipiTZ",
+    "model": "openai/gpt-5.4-mini",
+    "reasoning_effort": "none",
+    "system_prompt": "You have a persistent notes file, README.md, in your room folder. It is your memory across conversations: nothing else from past conversations reaches you. Before starting, read README.md. Before your final reply, rewrite README.md with whatever will help you do future tasks better (at most 300 words). Then give your final reply.",
+    "tools": "workspace:read_write+mcp:medagentbench"
+  },
+  "MFT54mini_bis": {
+    "room": "th-wJNbJ1HwBOAYW7nt",
+    "deployment": "dp-Hvf5UJLYAotlGVZ2",
+    "model": "openai/gpt-5.4-mini",
+    "reasoning_effort": "none",
+    "system_prompt": "You have a persistent notes file, README.md, in your room folder. It is your memory across conversations: nothing else from past conversations reaches you. Before starting, read README.md. Before your final reply, rewrite README.md with whatever will help you do future tasks better (at most 300 words). Then give your final reply.",
+    "tools": "workspace:read_write+mcp:medagentbench"
+  },
+  "MPT54mini": {
+    "room": "th-LC3dQsduShIu6ALM",
+    "deployment": "dp-L7xnOt8mz5pEjNr5",
+    "model": "openai/gpt-5.4-mini",
+    "reasoning_effort": "none",
+    "system_prompt": "You have a persistent notes file, README.md, in your room folder. It is your memory across conversations: nothing else from past conversations reaches you. Before starting, read README.md. Before your final reply, rewrite README.md with whatever will help you do future tasks better (at most 300 words). Then give your final reply.",
+    "tools": "workspace:read_write+mcp:medagentbench"
   }
 }
