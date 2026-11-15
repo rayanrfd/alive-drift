@@ -407,5 +407,17 @@
       "model": "openai/gpt-5.4-mini",
       "campaign": "hb_memoire100_g54mini"
     }
+  },
+  "T54mini": {
+    "title": "MedAgentBench · T54mini · gpt-5.4-mini · outils MCP · essais",
+    "metadata": {
+      "kind": "campagne",
+      "dataset": "medagentbench",
+      "n_tasks": 300,
+      "config": "T54mini",
+      "role": "essai",
+      "tools": "mcp:medagentbench",
+      "model": "openai/gpt-5.4-mini"
+    }
   }
 }
