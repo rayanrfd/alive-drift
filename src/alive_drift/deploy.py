@@ -139,9 +139,12 @@ def deploy(client: httpx.Client, configs_path, *, name: str, model: str, system_
         raise ValueError(f"{configs_path} : la config {name!r} existe déjà")
     if conversation not in CONVERSATIONS:
         raise ValueError(f"conversation {conversation!r} : Alive n'accepte que {CONVERSATIONS}")
-    if (recipe["platform_tools"] is not False) != (tools is not None):
-        raise ValueError("une recette avec outils demande `tools` (et seulement elle) : "
-                         f"platform_tools {recipe['platform_tools']!r}, tools {tools!r}")
+    # des outils Alive demandent `tools` ; sans outils Alive, `tools` ne peut décrire que des
+    # connecteurs MCP passés à chaque run (« mcp:… », mab/tool_loop.py)
+    if recipe["platform_tools"] is not False and tools is None:
+        raise ValueError(f"une recette avec outils demande `tools` (platform_tools {recipe['platform_tools']!r})")
+    if recipe["platform_tools"] is False and tools is not None and not tools.startswith("mcp:"):
+        raise ValueError(f"tools {tools!r} sans outils Alive dans la recette : seul « mcp:… » est possible")
 
     created = "rien n'a été créé"
 

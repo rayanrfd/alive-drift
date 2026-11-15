@@ -52,6 +52,7 @@ import requests
 from alive_drift.files import append_line, now_utc, read_records
 from alive_drift.mab.fhir import ServerUnreachable, check_server
 from alive_drift.mab.tasks import FUNCS_PATH, TASKS_PATH, file_hash, tasks_fingerprint
+from alive_drift.mab.tools import tools_fingerprint
 
 MAB_DIR = "../MedAgentBench"
 TASK_DIR = Path("src") / "server" / "tasks" / "medagentbench"   # dans le clone de MedAgentBench
@@ -170,16 +171,20 @@ def grade_one(refsol: Refsol, case: dict, rec: dict, api_base: str,
     return {"correct": correct, "graded": True, "grader_output": out.getvalue(), "grader_error": error}
 
 
-def load_runs(runs_path, fingerprint: dict, cases: dict) -> list[dict]:
-    """Les lignes de mab/loop.py. Lève ValueError si le fichier est vide, mélange des
-    configs ou des serveurs, a une tâche en double ou inconnue, ou d'autres tâches."""
+def load_runs(runs_path, fingerprint: dict | list[dict], cases: dict) -> list[dict]:
+    """Les lignes de mab/loop.py (ou de mab/tool_loop.py). Lève ValueError si le fichier est vide,
+    mélange des configs, des serveurs ou des versions (texte / outils), a une tâche en double ou
+    inconnue, ou d'autres tâches. `fingerprint` : l'empreinte attendue, ou la liste des empreintes
+    acceptées (toutes les lignes doivent alors avoir la même)."""
+    allowed = fingerprint if isinstance(fingerprint, list) else [fingerprint]
     records = read_records(Path(runs_path))
     if not records:
         raise ValueError(f"{runs_path} : aucune tâche (fichier vide ou absent)")
     first, seen = records[0][1], set()
     for where, rec in records:
-        if rec.get("fingerprint") != fingerprint:
-            raise ValueError(f"{where} : empreinte des tâches {rec.get('fingerprint')!r}, attendu {fingerprint!r}")
+        if rec.get("fingerprint") not in allowed or rec.get("fingerprint") != first.get("fingerprint"):
+            raise ValueError(f"{where} : empreinte des tâches {rec.get('fingerprint')!r}, attendu "
+                             f"{' ou '.join(map(repr, allowed))} (la même pour toutes les lignes)")
         for field in ("config", "deployment_id", "model", "reasoning_effort", "api_base"):
             if rec.get(field) != first.get(field):
                 raise ValueError(f"{where} : {field} {rec.get(field)!r}, différent de la 1re ligne "
@@ -206,7 +211,8 @@ def grade_file(runs_path, out_path, refsol: Refsol, *, tasks_path=TASKS_PATH, fu
     if out_path.exists():
         raise ValueError(f"{out_path} existe déjà : on n'écrase jamais une sortie (choisir --out)")
     cases = load_cases(tasks_path)
-    runs = load_runs(runs_path, tasks_fingerprint(tasks_path, funcs_path), cases)
+    runs = load_runs(runs_path, [tasks_fingerprint(tasks_path, funcs_path),
+                                 tools_fingerprint(tasks_path, funcs_path)], cases)
     api_base = runs[0]["api_base"]
     if not server_ok(api_base):
         raise ServerUnreachable(f"le serveur FHIR {api_base} ne répond pas (Docker lancé ?)")

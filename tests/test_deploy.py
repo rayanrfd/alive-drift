@@ -386,3 +386,6 @@ def test_recette_avec_outils_demande_tools(tmp_path):
     assert config.tools == "workspace:read_write"
     assert requests[0] == ("POST", "/threads", {"workspace_id": DEFAULT_WORKSPACE, "title": "memoire"})
     assert requests[1][2]["platform_tools"] == MEMORY_RECIPE["platform_tools"]
+    # sans outils Alive, `tools` ne peut décrire que des connecteurs MCP (mab/tool_loop.py)
+    config, requests = run_deploy(configs_file(tmp_path), tools="mcp:medagentbench")
+    assert config.tools == "mcp:medagentbench" and requests[1][2]["platform_tools"] is False

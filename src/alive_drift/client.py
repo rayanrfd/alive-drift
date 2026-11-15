@@ -95,7 +95,8 @@ def make_client(token: str, transport: httpx.BaseTransport | None = None) -> htt
 def run_once(client: httpx.Client, room_id: str, deployment_id: str,
              question: str | None, expected_model: str, expected_effort: str = "none",
              served_model: str | None = None, parent_id: str | None = None,
-             parent_via_input: bool = False, multi_call: bool = False) -> dict:
+             parent_via_input: bool = False, multi_call: bool = False,
+             connectors: list[str] | None = None) -> dict:
     """Envoie la question, renvoie le JSON d'Alive s'il passe check_run.
 
     question : None = aucun message (juge « dans le fil » en conversation=transcript :
@@ -109,6 +110,8 @@ def run_once(client: httpx.Client, room_id: str, deployment_id: str,
     de parent_id) : celui qu'Alive crée pour l'input sous parent_id.
     multi_call : déploiement avec outils (memory.py) : plusieurs appels au modèle acceptés
     (voir check_run).
+    connectors : les connecteurs MCP de CE run (mab/tool_loop.py : un par worker) ; None = ceux
+    du déploiement.
 
     Lève httpx.HTTPStatusError si Alive répond une erreur (401, 502...),
     RunRejected si la réponse ne doit pas être gardée.
@@ -119,6 +122,8 @@ def run_once(client: httpx.Client, room_id: str, deployment_id: str,
         "parent_id": parent_id,  # None : conversation neuve ; mg-... : réponse sous ce message
         "stream": False,    # une seule réponse JSON, pas un flux
     }
+    if connectors is not None:
+        body["connectors"] = connectors
     response = client.post(url, json=body)
     response.raise_for_status()  # code HTTP 4xx ou 5xx -> exception
     try:
@@ -150,7 +155,8 @@ def run_with_retries(client: httpx.Client, room_id: str, deployment_id: str,
                      question: str | None, expected_model: str, expected_effort: str = "none",
                      sleep=time.sleep, give_up=lambda: False,
                      served_model: str | None = None, parent_id: str | None = None,
-                     parent_via_input: bool = False, multi_call: bool = False) -> dict:
+                     parent_via_input: bool = False, multi_call: bool = False,
+                     connectors: list[str] | None = None) -> dict:
     """run_once, avec jusqu'à 5 essais si l'échec est passager.
 
     RunRejected n'est JAMAIS réessayé : le run a abouti (donc il est facturé)
@@ -165,7 +171,7 @@ def run_with_retries(client: httpx.Client, room_id: str, deployment_id: str,
         try:
             return run_once(client, room_id, deployment_id, question,
                             expected_model, expected_effort, served_model, parent_id,
-                            parent_via_input, multi_call)
+                            parent_via_input, multi_call, connectors)
         except (httpx.HTTPStatusError, httpx.TransportError) as err:
             if attempt == attempts or not is_retryable(err) or give_up():
                 raise  # dernier essai, erreur sans espoir, ou campagne en cours d'arrêt
