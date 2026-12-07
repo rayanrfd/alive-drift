@@ -13,3 +13,9 @@ wheels/
 .env
 .env.*
 !.env.example
+
+# macOS
+.DS_Store
+
+# Sorties locales des runs (non versionnées)
+outputs/
